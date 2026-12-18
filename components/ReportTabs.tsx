@@ -5,9 +5,10 @@ const TABS = [
   { key: "reports", href: "/reports", label: "集計" },
   { key: "payments", href: "/payments", label: "支払い管理" },
   { key: "analytics", href: "/analytics", label: "納期分析" },
+  { key: "li-fees", href: "/li-fees", label: "李さん費用" },
 ] as const;
 
-export function ReportTabs({ current }: { current: "reports" | "payments" | "analytics" }) {
+export function ReportTabs({ current }: { current: "reports" | "payments" | "analytics" | "li-fees" }) {
   return (
     <div className="flex flex-wrap gap-1 mb-5 border-b border-slate-200">
       {TABS.map((t) => {
