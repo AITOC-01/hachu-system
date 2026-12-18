@@ -12,6 +12,7 @@ type Supplier = {
   order_route: string;
   region: string;
   email: string;
+  homepage: string;
   note: string;
   is_active: number;
 };
@@ -26,7 +27,7 @@ export default async function SuppliersPage({
   const db = await getDB();
   const res = await db
     .prepare(
-      `SELECT id, company_name, contact_person, order_route, region, email, note, is_active
+      `SELECT id, company_name, contact_person, order_route, region, email, homepage, note, is_active
          FROM suppliers ORDER BY is_active DESC, company_name`
     )
     .all();
@@ -90,6 +91,7 @@ export default async function SuppliersPage({
                 <th className="px-4 py-2 font-medium">担当者</th>
                 <th className="px-4 py-2 font-medium">地域</th>
                 <th className="px-4 py-2 font-medium">メール</th>
+                <th className="px-4 py-2 font-medium">サイト</th>
                 <th className="px-4 py-2 font-medium">状態</th>
                 <th className="px-4 py-2 font-medium"></th>
               </tr>
@@ -109,6 +111,20 @@ export default async function SuppliersPage({
                   </td>
                   <td className="px-4 py-2 text-slate-600">{s.region}</td>
                   <td className="px-4 py-2 text-slate-600">{s.email}</td>
+                  <td className="px-4 py-2">
+                    {s.homepage ? (
+                      <a
+                        href={s.homepage}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sm text-indigo-600 hover:underline"
+                      >
+                        開く
+                      </a>
+                    ) : (
+                      <span className="text-xs text-slate-300">―</span>
+                    )}
+                  </td>
                   <td className="px-4 py-2">
                     {s.is_active ? (
                       <span className="text-xs text-green-700">取引中</span>
