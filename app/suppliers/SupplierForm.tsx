@@ -8,6 +8,7 @@ export type SupplierData = {
   fax?: string;
   mobile?: string;
   email?: string;
+  homepage?: string;
   contact_person2?: string;
   email2?: string;
   mobile2?: string;
@@ -42,6 +43,8 @@ export function SupplierForm({
         <Field label="電話（固定）" name="phone" defaultValue={data?.phone} />
         <Field label="ファクス" name="fax" defaultValue={data?.fax} />
       </div>
+      {/* ホームページURL */}
+      <Field label="ホームページURL" name="homepage" defaultValue={data?.homepage} placeholder="http://www.example.com" />
       {/* 担当者1：担当者・メール・携帯 */}
       <div className="grid grid-cols-3 gap-4">
         <Field label="担当者1" name="contact_person" defaultValue={data?.contact_person} placeholder="Mr. Tommy Tang" />

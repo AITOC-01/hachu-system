@@ -14,6 +14,7 @@ function read(formData: FormData) {
     fax: get("fax"),
     mobile: get("mobile"),
     email: get("email"),
+    homepage: get("homepage"),
     contact_person2: get("contact_person2"),
     email2: get("email2"),
     mobile2: get("mobile2"),
@@ -32,10 +33,10 @@ export async function createSupplier(formData: FormData) {
   await db
     .prepare(
       `INSERT INTO suppliers
-        (company_name, contact_person, address, phone, fax, mobile, email, contact_person2, email2, mobile2, region, note, payment_terms, trade_terms, order_route, is_active)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        (company_name, contact_person, address, phone, fax, mobile, email, homepage, contact_person2, email2, mobile2, region, note, payment_terms, trade_terms, order_route, is_active)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
-    .bind(s.company_name, s.contact_person, s.address, s.phone, s.fax, s.mobile, s.email, s.contact_person2, s.email2, s.mobile2, s.region, s.note, s.payment_terms, s.trade_terms, s.order_route, s.is_active)
+    .bind(s.company_name, s.contact_person, s.address, s.phone, s.fax, s.mobile, s.email, s.homepage, s.contact_person2, s.email2, s.mobile2, s.region, s.note, s.payment_terms, s.trade_terms, s.order_route, s.is_active)
     .run();
   revalidatePath("/suppliers");
   redirect("/suppliers");
@@ -136,10 +137,10 @@ export async function updateSupplier(id: number, formData: FormData) {
     .prepare(
       `UPDATE suppliers SET
          company_name = ?, contact_person = ?, address = ?, phone = ?, fax = ?, mobile = ?,
-         email = ?, contact_person2 = ?, email2 = ?, mobile2 = ?, region = ?, note = ?, payment_terms = ?, trade_terms = ?, order_route = ?, is_active = ?
+         email = ?, homepage = ?, contact_person2 = ?, email2 = ?, mobile2 = ?, region = ?, note = ?, payment_terms = ?, trade_terms = ?, order_route = ?, is_active = ?
        WHERE id = ?`
     )
-    .bind(s.company_name, s.contact_person, s.address, s.phone, s.fax, s.mobile, s.email, s.contact_person2, s.email2, s.mobile2, s.region, s.note, s.payment_terms, s.trade_terms, s.order_route, s.is_active, id)
+    .bind(s.company_name, s.contact_person, s.address, s.phone, s.fax, s.mobile, s.email, s.homepage, s.contact_person2, s.email2, s.mobile2, s.region, s.note, s.payment_terms, s.trade_terms, s.order_route, s.is_active, id)
     .run();
   revalidatePath("/suppliers");
   redirect("/suppliers");

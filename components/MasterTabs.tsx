@@ -4,11 +4,12 @@ import Link from "next/link";
 const TABS = [
   { key: "products", href: "/products", label: "商品マスタ" },
   { key: "suppliers", href: "/suppliers", label: "仕入先マスタ" },
+  { key: "agents", href: "/agents", label: "業者マスタ" },
   { key: "masters", href: "/masters", label: "選択肢マスタ" },
   { key: "settings", href: "/settings", label: "自社情報" },
 ] as const;
 
-export function MasterTabs({ current }: { current: "products" | "suppliers" | "masters" | "settings" }) {
+export function MasterTabs({ current }: { current: "products" | "suppliers" | "agents" | "masters" | "settings" }) {
   return (
     <div className="flex flex-wrap gap-1 mb-5 border-b border-slate-200">
       {TABS.map((t) => {
