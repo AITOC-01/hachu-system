@@ -54,3 +54,6 @@ seeds/*.sql
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 開発サーバーのログ
+dev.log
