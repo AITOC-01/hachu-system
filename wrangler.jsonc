@@ -1,0 +1,30 @@
+{
+  // Cloudflare Workers 設定ファイル
+  // ※ database_id は、実際に Cloudflare 上で D1 を作成したら差し替えます（今はローカル開発用の仮の値）。
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hachu-system",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-07-30",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+
+  // 社内ルール: プレビューURL経由で Cloudflare Access をすり抜けられないよう必ず false。
+  "preview_urls": false,
+
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hachu-db",
+      "database_id": "local-dev-placeholder",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  "observability": {
+    "enabled": true
+  }
+}

@@ -1,0 +1,3 @@
+-- INVOICE＆PACKING LIST / 原産地証明 の受領日
+ALTER TABLE orders ADD COLUMN rel_invoice_date TEXT NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN rel_co_date TEXT NOT NULL DEFAULT '';
