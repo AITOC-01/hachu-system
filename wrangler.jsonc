@@ -19,7 +19,7 @@
     {
       "binding": "DB",
       "database_name": "hachu-db",
-      "database_id": "local-dev-placeholder",
+      "database_id": "8f7fddb1-eaf3-45eb-892d-012c7ad03983",
       "migrations_dir": "migrations"
     }
   ],

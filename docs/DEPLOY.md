@@ -6,6 +6,30 @@
 
 ---
 
+## 📌 現在の状態（エンジニアへの引き継ぎ） — 2026-12-18 時点
+
+**手順1〜4は完了済み。残りは「workers.devサブドメイン登録」と「Access認証」の2つだけです。**
+
+| 項目 | 状態・値 |
+|---|---|
+| GitHub（Private） | `AITOC-01/hachu-system`（main にpush済み） |
+| Cloudflare アカウント | `u-kou@aitoc.co.jp`（Account ID: `2e4461620551da20d24f9bbe0be26a7f`） |
+| D1 データベース | `hachu-db`（database_id: `8f7fddb1-eaf3-45eb-892d-012c7ad03983`、region APAC） |
+| テーブル（migrations 0001〜0043） | ✅ 本番D1に適用済み |
+| マスタ投入 | ✅ 商品257・仕入先47・自社情報1・選択肢8（発注は0件・空） |
+| Worker デプロイ | ✅ `hachu-system`（Version ID: `b5ee29d7-0235-4cc8-a494-3c58648b6d90`） |
+| 公開URL（予定） | `https://hachu-system.hachu-system.workers.dev`（★サブドメイン未登録のため**まだ到達不可＝未公開・安全**） |
+
+**⚠️ 残り作業（この2つを終えるまでURLを共有しない）:**
+1. **workers.dev サブドメインの登録**（Cloudflare → Workers & Pages → サブドメイン設定）。登録した瞬間からURLが有効になる＝**認証なしで一瞬公開される**ので、続けて必ず下記2を設定する。
+2. **Cloudflare Access（認証）**：下記「5. Cloudflare Access」。許可メール（例：`jimu0717@gmail.com` 等、必要な社員だけ）を列挙。設定後、許可外メールで開けないことを必ず確認。
+
+**補足:**
+- 商品画像7枚は容量超過（D1の1文あたり上限）で本番未投入。公開後にアプリから入れ直す。元データは開発PCのローカルD1に残存。
+- マスタを更新したら `npm run db:seed:dump`（手元のseed更新）→ `npm run db:seed:remote`（本番へ反映）。seedファイルは業務データのためGitHubには含めない（`.gitignore`済み）。
+
+---
+
 ## 0. 前提（1回だけ）
 - Cloudflare のアカウント（無料枠で開始可）
 - GitHub のアカウント
