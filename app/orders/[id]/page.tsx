@@ -88,6 +88,17 @@ export default async function OrderDetailPage({
     .all();
   const items = (itemsRes.results ?? []) as unknown as Item[];
 
+  // この発注が属する出荷（コンテナ）
+  const shipmentInfo = (await db
+    .prepare(
+      `SELECT sh.id, sh.shipment_no, sh.container_type, sh.departure_port,
+              sh.etd_actual, sh.etd_planned, sh.eta_actual, sh.eta_planned, sh.customs_cleared
+         FROM shipment_orders so JOIN shipments sh ON sh.id = so.shipment_id
+        WHERE so.order_id = ?`
+    )
+    .bind(orderId)
+    .first()) as Record<string, string | number> | null;
+
   // ── 輸入原価の計算（レート・運賃等の入力があるときだけ表示） ──
   const num = (v: unknown) => {
     const n = Number(String(v ?? "").replace(/,/g, "").trim());
@@ -203,6 +214,29 @@ export default async function OrderDetailPage({
           </div>
         }
       />
+
+      {/* 出荷（コンテナ）に紐づいている場合の案内 */}
+      {shipmentInfo && (
+        <div className="mb-4 bg-sky-50 border border-sky-200 rounded-lg p-4 text-sm">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="text-slate-700">
+              この発注は出荷{" "}
+              <Link href={`/shipments/${shipmentInfo.id}`} className="font-semibold text-sky-700 hover:underline">
+                {shipmentInfo.shipment_no || `#${shipmentInfo.id}`}
+              </Link>{" "}
+              （{shipmentInfo.container_type}）に含まれています。
+            </span>
+            {shipmentInfo.departure_port && <span className="text-slate-500">出港地：{shipmentInfo.departure_port}</span>}
+            {(shipmentInfo.etd_actual || shipmentInfo.etd_planned) && (
+              <span className="text-slate-500">出港：{shipmentInfo.etd_actual || `${shipmentInfo.etd_planned}（予定）`}</span>
+            )}
+            {(shipmentInfo.eta_actual || shipmentInfo.eta_planned) && (
+              <span className="text-slate-500">入港：{shipmentInfo.eta_actual || `${shipmentInfo.eta_planned}（予定）`}</span>
+            )}
+            <span className="text-xs text-slate-400">船積み・通関の情報は出荷でまとめて管理します。</span>
+          </div>
+        </div>
+      )}
 
       {/* 承認パネル（申請・承認がオンのときだけ） */}
       {APPROVAL_ENABLED && order.status === "pending" && user.isApprover && (

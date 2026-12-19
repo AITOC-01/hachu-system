@@ -14,6 +14,7 @@ const workItems = [
   { href: "/", label: "ホーム" },
   { href: "/orders", label: "発注一覧" },
   { href: "/orders/new", label: "新規発注" },
+  { href: "/shipments", label: "出荷" },
   { href: "/reports", label: "集計・分析" },
 ];
 // たまに使う設定・マスタ（1つにまとめ、開いた先でタブ切り替え）
