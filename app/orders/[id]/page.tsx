@@ -7,6 +7,7 @@ import { usd, qty, STATUS_LABEL } from "@/lib/format";
 import { ORDER_EXTRA_FIELDS, STAGES, stageFilled, stageStatus, resolveProductionStatus, applyProgress } from "@/lib/stages";
 import type { StageField } from "@/lib/stages";
 import { formatPoDate } from "@/lib/po";
+import { itemCbm, type CbmItem } from "@/lib/cbm";
 import { APPROVAL_ENABLED } from "@/lib/config";
 import { approveOrder, rejectOrder, reopenOrder, duplicateOrder } from "../actions";
 import { DeleteOrderButton } from "../DeleteOrderButton";
@@ -92,7 +93,8 @@ export default async function OrderDetailPage({
   const shipmentInfo = (await db
     .prepare(
       `SELECT sh.id, sh.shipment_no, sh.container_type, sh.departure_port,
-              sh.etd_actual, sh.etd_planned, sh.eta_actual, sh.eta_planned, sh.customs_cleared
+              sh.etd_actual, sh.etd_planned, sh.eta_actual, sh.eta_planned, sh.customs_cleared,
+              sh.freight_cost, sh.customs_cost, sh.delivery_cost
          FROM shipment_orders so JOIN shipments sh ON sh.id = so.shipment_id
         WHERE so.order_id = ?`
     )
@@ -117,8 +119,7 @@ export default async function OrderDetailPage({
   const customsFee = num(orderRow.customs_fee);
   const deliveryCost = num(orderRow.delivery_cost);
   const dutyJpy = num(orderRow.duty_jpy);
-  const costJpyTotal = freight + customsFee + deliveryCost; // CBM配賦する費用
-  const hasCostInput = fx > 0 || costJpyTotal > 0 || dutyJpy > 0;
+  const orderLevelCostJpy = freight + customsFee + deliveryCost; // 発注に直接入力された費用
 
   const costBase = items.map((it) => {
     const i = it as unknown as Record<string, unknown>;
@@ -133,6 +134,45 @@ export default async function OrderDetailPage({
   const totalCbm = costBase.reduce((s, r) => s + r.cbm, 0);
   const totalValueUsd = costBase.reduce((s, r) => s + r.valueUsd, 0);
   const byCbm = totalCbm > 0; // CBMが分かるならCBMで配賦、無ければ商品代で配賦
+
+  // 出荷（コンテナ）に属する場合、出荷費用(円)を体積比でこの発注へ按分して足す
+  let allocatedShipmentJpy = 0;
+  if (shipmentInfo) {
+    const shCost = num(shipmentInfo.freight_cost) + num(shipmentInfo.customs_cost) + num(shipmentInfo.delivery_cost);
+    if (shCost > 0) {
+      const sib = await db
+        .prepare(
+          `SELECT oi.order_id, oi.quantity, o.total_usd,
+                  COALESCE(p.pack_inner,0) AS pack_inner, COALESCE(p.pack_carton,0) AS pack_carton,
+                  COALESCE(p.carton_length,0) AS carton_length, COALESCE(p.carton_width,0) AS carton_width,
+                  COALESCE(p.carton_height,0) AS carton_height
+             FROM shipment_orders so
+             JOIN order_items oi ON oi.order_id = so.order_id
+             JOIN orders o ON o.id = so.order_id
+             LEFT JOIN products p ON p.id = oi.product_id
+            WHERE so.shipment_id = ?`
+        )
+        .bind(shipmentInfo.id)
+        .all();
+      const rows = (sib.results ?? []) as unknown as (CbmItem & { order_id: number; total_usd: number })[];
+      const cbmByO = new Map<number, number>();
+      const valByO = new Map<number, number>();
+      for (const r of rows) {
+        cbmByO.set(r.order_id, (cbmByO.get(r.order_id) ?? 0) + itemCbm(r));
+        valByO.set(r.order_id, Number(r.total_usd || 0));
+      }
+      const shipTotalCbm = [...cbmByO.values()].reduce((s, v) => s + v, 0);
+      if (shipTotalCbm > 0) {
+        allocatedShipmentJpy = shCost * ((cbmByO.get(orderId) ?? 0) / shipTotalCbm);
+      } else {
+        const totalVal = [...valByO.values()].reduce((s, v) => s + v, 0);
+        allocatedShipmentJpy = totalVal > 0 ? shCost * ((valByO.get(orderId) ?? 0) / totalVal) : 0;
+      }
+    }
+  }
+
+  const costJpyTotal = orderLevelCostJpy + allocatedShipmentJpy; // CBM配賦する費用（発注直接＋出荷按分）
+  const hasCostInput = fx > 0 || costJpyTotal > 0 || dutyJpy > 0;
   const costRows = costBase.map((r) => {
     const share = byCbm
       ? (totalCbm > 0 ? r.cbm / totalCbm : 0)
@@ -486,6 +526,9 @@ export default async function OrderDetailPage({
             <span>通関費用：{jpy(customsFee)}</span>
             <span>国内配送費：{jpy(deliveryCost)}</span>
             <span>関税：{jpy(dutyJpy)}</span>
+            {allocatedShipmentJpy > 0 && (
+              <span className="text-sky-700">出荷費用の按分：{jpy(allocatedShipmentJpy)}（出荷{shipmentInfo?.shipment_no || ""}の費用を体積で配分）</span>
+            )}
             <span>配賦基準：{byCbm ? "体積(CBM)" : "商品代"}</span>
           </div>
           {fx <= 0 && (

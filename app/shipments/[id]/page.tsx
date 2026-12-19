@@ -4,6 +4,7 @@ import { getDB } from "@/lib/db";
 import { PageHeader, Card, SubmitButton, LinkButton } from "@/components/ui";
 import { ShipmentFields, type ShipmentData } from "@/components/ShipmentFields";
 import { loadShipmentOptions } from "@/lib/options";
+import { itemCbm, type CbmItem } from "@/lib/cbm";
 import { updateShipment, deleteShipment, saveShipmentDocs, addOrdersToShipment, removeOrderFromShipment } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -78,6 +79,43 @@ export default async function ShipmentDetailPage({ params }: { params: Promise<{
 
   const docsReceived = linked.filter((l) => l.invoice_received).length;
   const idsCsv = linked.map((l) => l.id).join(",");
+
+  // ── 費用按分（体積CBM） ──
+  const allocRes = await db
+    .prepare(
+      `SELECT oi.order_id, oi.quantity,
+              COALESCE(p.pack_inner,0) AS pack_inner, COALESCE(p.pack_carton,0) AS pack_carton,
+              COALESCE(p.carton_length,0) AS carton_length, COALESCE(p.carton_width,0) AS carton_width,
+              COALESCE(p.carton_height,0) AS carton_height
+         FROM shipment_orders so
+         JOIN order_items oi ON oi.order_id = so.order_id
+         LEFT JOIN products p ON p.id = oi.product_id
+        WHERE so.shipment_id = ?`
+    )
+    .bind(sid)
+    .all();
+  const allocItems = (allocRes.results ?? []) as unknown as (CbmItem & { order_id: number })[];
+  const cbmByOrder = new Map<number, number>();
+  const qtyByOrder = new Map<number, number>();
+  for (const it of allocItems) {
+    cbmByOrder.set(it.order_id, (cbmByOrder.get(it.order_id) ?? 0) + itemCbm(it));
+    qtyByOrder.set(it.order_id, (qtyByOrder.get(it.order_id) ?? 0) + Number(it.quantity || 0));
+  }
+  const totalCbm = [...cbmByOrder.values()].reduce((s, v) => s + v, 0);
+  const totalValueUsd = linked.reduce((s, l) => s + (l.total_usd || 0), 0);
+  const totalCost = (shipment.freight_cost || 0) + (shipment.customs_cost || 0) + (shipment.delivery_cost || 0);
+  const useValue = totalCbm <= 0; // 体積が全く無ければ金額比で按分（フォールバック）
+  const alloc = linked.map((l) => {
+    const cbm = cbmByOrder.get(l.id) ?? 0;
+    const qty = qtyByOrder.get(l.id) ?? 0;
+    const share = useValue
+      ? (totalValueUsd > 0 ? (l.total_usd || 0) / totalValueUsd : 1 / Math.max(linked.length, 1))
+      : (totalCbm > 0 ? cbm / totalCbm : 0);
+    const cost = totalCost * share;
+    const perPiece = qty > 0 ? cost / qty : 0;
+    return { l, cbm, qty, share, cost, perPiece };
+  });
+  const jpy = (n: number) => "¥" + Math.round(n).toLocaleString("en-US");
 
   const update = updateShipment.bind(null, sid);
   const del = deleteShipment.bind(null, sid);
@@ -182,6 +220,57 @@ export default async function ShipmentDetailPage({ params }: { params: Promise<{
                 <SubmitButton>書類の受領を保存</SubmitButton>
               </div>
             </form>
+          )}
+        </Card>
+
+        {/* 費用の按分（体積CBM） */}
+        <Card>
+          <h2 className="text-base font-bold text-slate-800 mb-1">費用の按分（体積CBM）</h2>
+          <p className="text-sm text-slate-500 mb-3">
+            この出荷の費用（船賃＋通関費＋配送費＝<strong>{jpy(totalCost)}</strong>）を、各発注の体積（CBM）の割合で割り振ります。1個あたりの金額は各発注の輸入原価に反映されます。
+            {useValue && totalCost > 0 && (
+              <span className="block text-xs text-amber-700 mt-1">※ 商品にカートン寸法が未登録のため、今は金額比で按分しています。商品マスタに寸法を入れると体積按分になります。</span>
+            )}
+          </p>
+          {linked.length === 0 ? (
+            <p className="text-sm text-slate-400">発注が紐づいていません。</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-slate-50">
+                  <tr>
+                    <th className={th}>発注No / 工場</th>
+                    <th className={th + " text-right"}>体積 CBM</th>
+                    <th className={th + " text-right"}>占有率</th>
+                    <th className={th + " text-right"}>按分費用</th>
+                    <th className={th + " text-right"}>1個あたり</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {alloc.map((a) => (
+                    <tr key={a.l.id}>
+                      <td className={td}>
+                        <span className="font-semibold text-slate-800">{a.l.order_no}</span>
+                        <div className="text-xs text-slate-500">{a.l.factory}</div>
+                      </td>
+                      <td className={td + " text-right tabular-nums"}>{a.cbm > 0 ? a.cbm.toFixed(3) : "―"}</td>
+                      <td className={td + " text-right tabular-nums"}>{(a.share * 100).toFixed(1)}%</td>
+                      <td className={td + " text-right tabular-nums"}>{totalCost > 0 ? jpy(a.cost) : "―"}</td>
+                      <td className={td + " text-right tabular-nums font-semibold text-indigo-700"}>{totalCost > 0 && a.qty > 0 ? jpy(a.perPiece) : "―"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="bg-slate-50">
+                    <td className={td + " font-semibold"}>合計</td>
+                    <td className={td + " text-right tabular-nums font-semibold"}>{totalCbm > 0 ? totalCbm.toFixed(3) : "―"}</td>
+                    <td className={td + " text-right tabular-nums"}>100%</td>
+                    <td className={td + " text-right tabular-nums font-semibold"}>{totalCost > 0 ? jpy(totalCost) : "―"}</td>
+                    <td className={td}></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
           )}
         </Card>
 

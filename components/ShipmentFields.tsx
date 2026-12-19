@@ -129,21 +129,21 @@ export function ShipmentFields({ data, options }: { data?: ShipmentData; options
         </label>
       </div>
 
-      {/* 費用（あとで按分に使用） */}
+      {/* 費用（各発注へ体積CBMで按分 → 1個あたり原価に反映） */}
       <div>
-        <div className="text-xs text-slate-400 mb-1">費用（任意・あとで各発注へ体積で按分します）</div>
+        <div className="text-xs text-slate-400 mb-1">費用（円）・この出荷の合計を入れると、各発注へ体積（CBM）で按分されます</div>
         <div className="grid grid-cols-3 gap-4">
           <label className="block">
-            <Lbl>船賃（USD）</Lbl>
-            <input type="number" step="0.01" name="freight_cost" defaultValue={data?.freight_cost || ""} placeholder="0.00" className={inputCls + " text-right"} />
+            <Lbl>船賃（円）</Lbl>
+            <input type="number" step="1" name="freight_cost" defaultValue={data?.freight_cost || ""} placeholder="0" className={inputCls + " text-right"} />
           </label>
           <label className="block">
-            <Lbl>通関費</Lbl>
-            <input type="number" step="0.01" name="customs_cost" defaultValue={data?.customs_cost || ""} placeholder="0.00" className={inputCls + " text-right"} />
+            <Lbl>通関費（円）</Lbl>
+            <input type="number" step="1" name="customs_cost" defaultValue={data?.customs_cost || ""} placeholder="0" className={inputCls + " text-right"} />
           </label>
           <label className="block">
-            <Lbl>配送費</Lbl>
-            <input type="number" step="0.01" name="delivery_cost" defaultValue={data?.delivery_cost || ""} placeholder="0.00" className={inputCls + " text-right"} />
+            <Lbl>配送費（円）</Lbl>
+            <input type="number" step="1" name="delivery_cost" defaultValue={data?.delivery_cost || ""} placeholder="0" className={inputCls + " text-right"} />
           </label>
         </div>
       </div>
